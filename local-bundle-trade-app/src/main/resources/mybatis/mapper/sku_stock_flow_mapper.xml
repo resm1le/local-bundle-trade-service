@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.localbundle.trade.infrastructure.dao.ISkuStockFlowDao">
+
+    <insert id="insert" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockFlowPO">
+        insert into sku_stock_flow(
+            flow_id, reservation_id, source, channel, goods_id, change_type, quantity,
+            before_available, after_available, before_reserved, after_reserved,
+            before_sold, after_sold, biz_no, create_time
+        ) values (
+            #{flowId}, #{reservationId}, #{source}, #{channel}, #{goodsId}, #{changeType}, #{quantity},
+            #{beforeAvailable}, #{afterAvailable}, #{beforeReserved}, #{afterReserved},
+            #{beforeSold}, #{afterSold}, #{bizNo}, now()
+        )
+    </insert>
+
+</mapper>

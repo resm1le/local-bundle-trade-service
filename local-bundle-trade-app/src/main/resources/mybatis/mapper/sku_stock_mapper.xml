@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.localbundle.trade.infrastructure.dao.ISkuStockDao">
+
+    <resultMap id="dataMap" type="cn.localbundle.trade.infrastructure.dao.po.SkuStockPO">
+        <id column="id" property="id"/>
+        <result column="source" property="source"/>
+        <result column="channel" property="channel"/>
+        <result column="goods_id" property="goodsId"/>
+        <result column="total_stock" property="totalStock"/>
+        <result column="available_stock" property="availableStock"/>
+        <result column="reserved_stock" property="reservedStock"/>
+        <result column="sold_stock" property="soldStock"/>
+        <result column="status" property="status"/>
+        <result column="version" property="version"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="querySkuStock" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockPO" resultMap="dataMap">
+        select id, source, channel, goods_id, total_stock, available_stock, reserved_stock, sold_stock, status, version, create_time, update_time
+        from sku_stock
+        where source = #{source} and channel = #{channel} and goods_id = #{goodsId}
+    </select>
+
+    <select id="queryAvailableSkuStockList" resultMap="dataMap">
+        select id, source, channel, goods_id, total_stock, available_stock, reserved_stock, sold_stock, status, version, create_time, update_time
+        from sku_stock
+        where status = 1
+    </select>
+
+    <update id="reserveStock" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockPO">
+        update sku_stock
+        set available_stock = available_stock - #{availableStock},
+            reserved_stock = reserved_stock + #{reservedStock},
+            version = version + 1,
+            update_time = now()
+        where source = #{source}
+          and channel = #{channel}
+          and goods_id = #{goodsId}
+          and status = 1
+          and available_stock >= #{availableStock}
+    </update>
+
+    <update id="confirmStock" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockPO">
+        update sku_stock
+        set reserved_stock = reserved_stock - #{reservedStock},
+            sold_stock = sold_stock + #{soldStock},
+            version = version + 1,
+            update_time = now()
+        where source = #{source}
+          and channel = #{channel}
+          and goods_id = #{goodsId}
+          and status = 1
+          and reserved_stock >= #{reservedStock}
+    </update>
+
+    <update id="releaseReservedStock" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockPO">
+        update sku_stock
+        set available_stock = available_stock + #{availableStock},
+            reserved_stock = reserved_stock - #{reservedStock},
+            version = version + 1,
+            update_time = now()
+        where source = #{source}
+          and channel = #{channel}
+          and goods_id = #{goodsId}
+          and status = 1
+          and reserved_stock >= #{reservedStock}
+    </update>
+
+    <update id="refundRestock" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockPO">
+        update sku_stock
+        set available_stock = available_stock + #{availableStock},
+            sold_stock = sold_stock - #{soldStock},
+            version = version + 1,
+            update_time = now()
+        where source = #{source}
+          and channel = #{channel}
+          and goods_id = #{goodsId}
+          and status = 1
+          and sold_stock >= #{soldStock}
+    </update>
+
+    <update id="reconcileAvailableStock" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockPO">
+        update sku_stock
+        set available_stock = #{availableStock},
+            reserved_stock = #{reservedStock},
+            sold_stock = #{soldStock},
+            version = version + 1,
+            update_time = now()
+        where source = #{source}
+          and channel = #{channel}
+          and goods_id = #{goodsId}
+          and status = 1
+    </update>
+
+</mapper>

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.localbundle.trade.infrastructure.dao.ISkuStockReservationDao">
+
+    <resultMap id="dataMap" type="cn.localbundle.trade.infrastructure.dao.po.SkuStockReservationPO">
+        <id column="id" property="id"/>
+        <result column="reservation_id" property="reservationId"/>
+        <result column="out_trade_no" property="outTradeNo"/>
+        <result column="order_id" property="orderId"/>
+        <result column="team_id" property="teamId"/>
+        <result column="user_id" property="userId"/>
+        <result column="source" property="source"/>
+        <result column="channel" property="channel"/>
+        <result column="goods_id" property="goodsId"/>
+        <result column="quantity" property="quantity"/>
+        <result column="status" property="status"/>
+        <result column="expire_time" property="expireTime"/>
+        <result column="lock_request_id" property="lockRequestId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockReservationPO">
+        insert into sku_stock_reservation(
+            reservation_id, out_trade_no, order_id, team_id, user_id, source, channel, goods_id,
+            quantity, status, expire_time, lock_request_id, create_time, update_time
+        ) values (
+            #{reservationId}, #{outTradeNo}, #{orderId}, #{teamId}, #{userId}, #{source}, #{channel}, #{goodsId},
+            #{quantity}, #{status}, #{expireTime}, #{lockRequestId}, now(), now()
+        )
+    </insert>
+
+    <select id="queryByReservationId" parameterType="java.lang.String" resultMap="dataMap">
+        select id, reservation_id, out_trade_no, order_id, team_id, user_id, source, channel, goods_id,
+               quantity, status, expire_time, lock_request_id, create_time, update_time
+        from sku_stock_reservation
+        where reservation_id = #{reservationId}
+    </select>
+
+    <select id="queryByStatuses" resultMap="dataMap">
+        select id, reservation_id, out_trade_no, order_id, team_id, user_id, source, channel, goods_id,
+               quantity, status, expire_time, lock_request_id, create_time, update_time
+        from sku_stock_reservation
+        where status in
+        <foreach collection="list" item="status" open="(" separator="," close=")">
+            #{status}
+        </foreach>
+        order by update_time asc
+        limit 100
+    </select>
+
+    <select id="queryRepairingCount" resultType="java.lang.Integer">
+        select count(1)
+        from sku_stock_reservation
+        where status in ('REPAIRING', 'ERROR')
+    </select>
+
+    <update id="updateToConfirmed" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockReservationPO">
+        update sku_stock_reservation
+        set status = 'CONFIRMED',
+            update_time = now()
+        where reservation_id = #{reservationId}
+          and status in ('RESERVED', 'REPAIRING')
+    </update>
+
+    <update id="updateToReleasedFromReserved" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockReservationPO">
+        update sku_stock_reservation
+        set status = 'RELEASED',
+            update_time = now()
+        where reservation_id = #{reservationId}
+          and status in ('RESERVED', 'REPAIRING')
+    </update>
+
+    <update id="updateToReleasedFromConfirmed" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockReservationPO">
+        update sku_stock_reservation
+        set status = 'RELEASED',
+            update_time = now()
+        where reservation_id = #{reservationId}
+          and status in ('CONFIRMED', 'REPAIRING')
+    </update>
+
+    <update id="updateStatus" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockReservationPO">
+        update sku_stock_reservation
+        set status = #{status},
+            update_time = now()
+        where reservation_id = #{reservationId}
+    </update>
+
+    <update id="updateOrderBinding" parameterType="cn.localbundle.trade.infrastructure.dao.po.SkuStockReservationPO">
+        update sku_stock_reservation
+        set order_id = #{orderId},
+            team_id = #{teamId},
+            update_time = now()
+        where reservation_id = #{reservationId}
+    </update>
+
+</mapper>

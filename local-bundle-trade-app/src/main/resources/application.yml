@@ -1,0 +1,6 @@
+﻿spring:
+  config:
+    name: local-bundle-trade-app
+  profiles:
+    active: dev
+

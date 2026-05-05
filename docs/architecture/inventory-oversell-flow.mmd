@@ -1,0 +1,68 @@
+flowchart TD
+    A["用户发起锁单"] --> B["前置校验
+    幂等 / 活动有效性 / 用户限购"]
+
+    B --> C{"是否加入已有团?"}
+    C -- "是" --> D["Redis 团名额占位
+    incr + 坑位 setNx"]
+    C -- "否" --> E["直接进入 SKU 预留"]
+    D --> E
+
+    E --> F["Redis SKU 预留
+    Lua 原子执行:
+    检查可售库存
+    扣减 available
+    写 reservation=RESERVED"]
+
+    F --> G{"预留成功?"}
+    G -- "否" --> G1["返回锁单失败
+    缺货 / 已处理 / 非法状态"]
+    G -- "是" --> H["数据库事务落账
+    创建订单 CREATE
+    写库存预留记录
+    available->reserved
+    写库存流水"]
+
+    H --> I["投递延迟释放消息
+    到期未支付自动处理"]
+
+    I --> J{"用户是否支付成功?"}
+
+    J -- "是" --> K["结算流程
+    team 维度分布式锁"]
+    K --> L["订单状态:
+    CREATE -> COMPLETE"]
+    L --> M["确认库存
+    Redis: RESERVED -> CONFIRMED
+    DB: reserved -> sold"]
+    M --> N["如达到成团条件
+    创建异步通知任务"]
+
+    J -- "否, 超时" --> O["延迟释放任务扫描"]
+    O --> P{"订单是否仍未支付?"}
+    P -- "是" --> Q["释放库存
+    Redis: RESERVED -> RELEASED
+    DB: reserved -> available"]
+    P -- "否" --> R["已支付则不释放"]
+
+    N --> S{"后续是否发生退款?"}
+    S -- "是" --> T["退款回补库存
+    Redis: CONFIRMED -> RELEASED
+    DB: sold -> available"]
+    S -- "否" --> U["交易完成"]
+
+    Q --> V["结束"]
+    T --> V
+    U --> V
+
+    M --> W{"Redis / DB 某一步失败?"}
+    Q --> W
+    T --> W
+    W -- "是" --> X["标记 reservation=REPAIRING"]
+    X --> Y["定时修复任务
+    按订单最终状态决定:
+    confirm / release / refundRestock"]
+    Y --> Z["库存对账
+    Redis available 与 DB 对齐"]
+
+    W -- "否" --> V

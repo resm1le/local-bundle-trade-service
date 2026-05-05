@@ -1,0 +1,24 @@
+services:
+  mysql:
+    image: mysql:8.0.38
+    container_name: local-bundle-trade-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "13306:3306"
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: local-bundle-trade-redis
+    ports:
+      - "16379:6379"
+
+  rabbitmq:
+    image: rabbitmq:3.12.9
+    container_name: local-bundle-trade-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+    ports:
+      - "5672:5672"
+      - "15672:15672"
